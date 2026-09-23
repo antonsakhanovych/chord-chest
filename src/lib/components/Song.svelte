@@ -32,16 +32,18 @@
 						{line.items[0].value}
 					</h3>
 				{:else if line.items.length > 0}
-					<p class="mt-6 mb-0.5 border-b border-ink-faint/25 pb-1 leading-[1.7em]">
+					<p class="mt-2 mb-0.5 border-b border-ink-faint/25 pb-1 leading-[1.7em]">
 						{#each line.items as item, itemIndex (itemIndex)}
 							{#if item instanceof ChordLyricsPair}
-								<span class="relative inline-block">
-									{#if item.chords}<span
-											class="absolute -top-[1.1em] left-0 text-[0.85em] font-bold text-mark"
-											>{item.chords}</span
-										>{/if}
-									<!-- eslint-disable-next-line svelte/no-at-html-tags -- escapeLyricHtml escapes &, <, > before substituting only &laquo;/&raquo; entities, so this is not an XSS vector -->
-									<span class="whitespace-pre">{@html escapeLyricHtml(item.lyrics ?? '')}</span>
+								<span class="inline-flex flex-col align-bottom">
+									<span class="h-[1.3em] pr-[1em] text-[0.85em] leading-[1.3em] font-bold text-mark"
+										>{item.chords}</span
+									>
+									<!-- eslint-disable svelte/no-at-html-tags -- escapeLyricHtml escapes &, <, > before substituting only &laquo;/&raquo; entities, so this is not an XSS vector -->
+									<span class="h-[1.7em] whitespace-pre"
+										>{@html escapeLyricHtml(item.lyrics ?? '')}</span
+									>
+									<!-- eslint-enable svelte/no-at-html-tags -->
 								</span>
 							{/if}
 						{/each}
