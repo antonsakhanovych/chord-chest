@@ -45,6 +45,23 @@ describe('toPdfDocDefinition', () => {
 		expect(() => toPdfDocDefinition(song)).not.toThrow();
 	});
 
+	it('keeps a one-character gap between chords that would otherwise touch', () => {
+		const song = new ChordProParser().parse(`{title: T}\n[C] [E] [Am]\n`);
+		const doc = toPdfDocDefinition(song);
+		const stackNode = (doc.content as unknown as Array<Record<string, unknown>>).find(
+			(node) => 'stack' in node
+		) as { stack: [{ columns: Array<{ text: string; width?: number | string }> }] };
+
+		const CHAR_WIDTH = 11 * 0.6;
+		expect(stackNode.stack[0].columns).toEqual([
+			expect.objectContaining({ text: 'C' }),
+			{ text: '', width: 1 * CHAR_WIDTH },
+			expect.objectContaining({ text: 'E' }),
+			{ text: '', width: 1 * CHAR_WIDTH },
+			expect.objectContaining({ text: 'Am' })
+		]);
+	});
+
 	it('renders a tab block as a bordered stack of per-line columns', () => {
 		const tabFixture = `{title: T}\n{start_of_tab}\ne|--0--|\nB|--1--|\n{end_of_tab}\n`;
 		const song = new ChordProParser().parse(tabFixture);

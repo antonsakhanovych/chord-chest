@@ -15,6 +15,8 @@ const GRID_FONT_SIZE = 11;
 // generated PDF output (6.601pt character width at 11pt font size = 0.6001 ratio).
 const MONO_CHAR_WIDTH_RATIO = 0.6;
 
+const MIN_CHORD_GAP_CHARS = 1;
+
 const COLOR_PAPER = '#e6dcc3';
 const COLOR_INK = '#2a2420';
 const COLOR_MARK = '#9c3123';
@@ -60,7 +62,10 @@ function buildChordRowColumns(line: Line, colorChord: string): Column[] | null {
 		lyricCharsSoFar += (pair.lyrics ?? '').length;
 		if (!pair.chords) continue;
 
-		const gapChars = anchor - columnCursorChars;
+		// A chord wider than its syllable pushes the next chord right; keep at least one space
+		// between them so crowded chords (or a chord-only line like `[C] [E] [Am]`) stay readable.
+		const minGapChars = columns.length > 0 ? MIN_CHORD_GAP_CHARS : 0;
+		const gapChars = Math.max(anchor - columnCursorChars, minGapChars);
 		if (gapChars > 0) {
 			columns.push({ text: '', width: gapChars * charWidth });
 			columnCursorChars += gapChars;
