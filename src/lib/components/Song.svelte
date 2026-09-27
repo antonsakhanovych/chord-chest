@@ -36,8 +36,11 @@
 						{#each line.items as item, itemIndex (itemIndex)}
 							{#if item instanceof ChordLyricsPair}
 								<span class="inline-flex flex-col align-bottom">
-									<span class="h-[1.3em] pr-[1em] text-[0.85em] leading-[1.3em] font-bold text-mark"
-										>{item.chords}</span
+									<span
+										class={[
+											'h-[1.3em] text-[0.85em] leading-[1.3em] font-bold text-mark',
+											item.chords && 'pr-[0.5em]'
+										]}>{item.chords}</span
 									>
 									<!-- eslint-disable svelte/no-at-html-tags -- escapeLyricHtml escapes &, <, > before substituting only &laquo;/&raquo; entities, so this is not an XSS vector -->
 									<span class="h-[1.7em] whitespace-pre"
