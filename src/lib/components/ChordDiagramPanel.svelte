@@ -1,8 +1,10 @@
 <!-- src/lib/components/ChordDiagramPanel.svelte -->
 <script lang="ts">
 	import ChordDiagram from './ChordDiagram.svelte';
+	import type { ChordDefinitions } from '$lib/chords/chordShapes';
 
-	let { chords }: { chords: string[] } = $props();
+	let { chords, definitions }: { chords: string[]; definitions?: ChordDefinitions | null } =
+		$props();
 </script>
 
 {#if chords.length > 0}
@@ -12,7 +14,7 @@
 		</h2>
 		<div class="flex flex-wrap gap-4">
 			{#each chords as chord (chord)}
-				<ChordDiagram name={chord} />
+				<ChordDiagram name={chord} {definitions} />
 			{/each}
 		</div>
 	</div>

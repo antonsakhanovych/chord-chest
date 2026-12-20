@@ -1,4 +1,5 @@
-import { getChordShape } from '$lib/chords/chordShapes';
+import { getChordShape, type ChordDefinitions } from '$lib/chords/chordShapes';
+import { displayChord } from '$lib/chords/displayChord';
 
 // Fixed raster frame every diagram fits into, regardless of its own natural aspect ratio —
 // keeps every card in the "Chords used" grid the same size instead of wobbling per chord.
@@ -12,8 +13,12 @@ function parseViewBox(svgString: string): { width: number; height: number } | nu
 	return { width: parseFloat(match[1]), height: parseFloat(match[2]) };
 }
 
-export async function chordDiagramToPng(name: string, color = '#2a2420'): Promise<string | null> {
-	const shape = getChordShape(name);
+export async function chordDiagramToPng(
+	name: string,
+	color = '#2a2420',
+	definitions?: ChordDefinitions | null
+): Promise<string | null> {
+	const shape = getChordShape(name, definitions);
 	if (!shape) return null;
 
 	const container = document.createElement('div');
@@ -23,7 +28,7 @@ export async function chordDiagramToPng(name: string, color = '#2a2420'): Promis
 
 	const { SVGuitarChord } = await import('svguitar');
 	new SVGuitarChord(container)
-		.configure({ title: name, color, backgroundColor: 'none' })
+		.configure({ title: displayChord(name), color, backgroundColor: 'none' })
 		.chord({ fingers: shape.fingers, barres: shape.barres, position: shape.baseFret })
 		.draw();
 

@@ -71,7 +71,7 @@
 		</div>
 
 		<div class="mt-6">
-			<ChordDiagramPanel chords={chordsUsed} />
+			<ChordDiagramPanel chords={chordsUsed} definitions={transposedSong.chordDefinitions} />
 		</div>
 
 		<div class="mt-6 flex flex-wrap items-center gap-2">

@@ -145,7 +145,50 @@ function buildBarres(position: GuitarChordPosition): ChordShape['barres'] {
 	});
 }
 
-export function getChordShape(name: string): ChordShape | undefined {
+// The fingering a song file gives with `{define: ...}`, as chordsheetjs parses it. Frets count
+// from baseFret (1 is the base fret itself), the same convention chords-db uses.
+export interface DefinedChord {
+	baseFret: number;
+	frets: Array<number | string>;
+	fingers: number[];
+}
+
+export interface ChordDefinitions {
+	get(chord: string): DefinedChord | null;
+}
+
+// A barre is a finger that holds down two or more strings at the same fret.
+function definedChordPosition(definition: DefinedChord): GuitarChordPosition {
+	const frets = definition.frets.map((fret) => (typeof fret === 'number' ? fret : -1));
+	const fingers = frets.map((_, index) => definition.fingers[index] ?? 0);
+
+	const barres = new Set<number>();
+	fingers.forEach((finger, index) => {
+		if (finger === 0 || frets[index] <= 0) return;
+		const sameFinger = fingers.filter(
+			(other, otherIndex) => other === finger && frets[otherIndex] === frets[index]
+		);
+		if (sameFinger.length >= 2) barres.add(frets[index]);
+	});
+
+	return { frets, fingers, baseFret: definition.baseFret, barres: [...barres] };
+}
+
+function toChordShape(position: GuitarChordPosition): ChordShape {
+	return {
+		fingers: buildFingers(position),
+		barres: buildBarres(position),
+		baseFret: position.baseFret
+	};
+}
+
+export function getChordShape(
+	name: string,
+	definitions?: ChordDefinitions | null
+): ChordShape | undefined {
+	const defined = definitions?.get(name);
+	if (defined) return toChordShape(definedChordPosition(defined));
+
 	const parsed = parseChordName(name);
 	if (!parsed) return undefined;
 
@@ -155,9 +198,5 @@ export function getChordShape(name: string): ChordShape | undefined {
 	const position = entry?.positions[0];
 	if (!position) return undefined;
 
-	return {
-		fingers: buildFingers(position),
-		barres: buildBarres(position),
-		baseFret: position.baseFret
-	};
+	return toChordShape(position);
 }

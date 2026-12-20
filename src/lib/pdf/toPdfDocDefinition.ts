@@ -2,6 +2,7 @@ import { ChordLyricsPair, Tag, type Line, type Song } from 'chordsheetjs';
 import type { Column, Content, ContextPageSize, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { normalizeArtist } from '../songs/normalizeArtist';
 import { groupTabLines } from '../songs/groupTabLines';
+import { layoutChordRow } from '../songs/layoutChordRow';
 
 // The chord/lyric alignment technique relies on both lines sharing the exact same monospace
 // character pitch — a monospace font's advance width scales with font size, so rendering the
@@ -14,8 +15,6 @@ const GRID_FONT_SIZE = 11;
 // Roboto Mono's advance width is a fixed 600/1000 em, confirmed by direct measurement of real
 // generated PDF output (6.601pt character width at 11pt font size = 0.6001 ratio).
 const MONO_CHAR_WIDTH_RATIO = 0.6;
-
-const MIN_CHORD_GAP_CHARS = 1;
 
 const COLOR_PAPER = '#e6dcc3';
 const COLOR_INK = '#2a2420';
@@ -34,51 +33,35 @@ function sectionHeadingText(line: Line): string | null {
 	return null;
 }
 
-function buildLyricLine(line: Line): string {
-	const pairs = line.items.filter(
-		(item): item is ChordLyricsPair => item instanceof ChordLyricsPair
-	);
-	return pairs.map((pair) => pair.lyrics ?? '').join('');
-}
-
 // Builds the chord row as explicit numeric-width spacer columns instead of space-padded text.
 // pdfmake trims leading/trailing whitespace from a text node before layout — confirmed
 // empirically that this collapses ANY whitespace character, including non-breaking spaces
 // (ECMAScript's \s, which pdfmake's trimming appears to rely on, includes U+00A0). Column
 // widths are pure layout arithmetic, not text content, so they aren't subject to that trimming
 // at all — the same technique already used for the chord-diagram row layout below.
-function buildChordRowColumns(line: Line, colorChord: string): Column[] | null {
-	const pairs = line.items.filter(
-		(item): item is ChordLyricsPair => item instanceof ChordLyricsPair
-	);
+function buildChordRowColumns(
+	chords: ReturnType<typeof layoutChordRow>['chords'],
+	colorChord: string
+): Column[] | null {
 	const charWidth = GRID_FONT_SIZE * MONO_CHAR_WIDTH_RATIO;
 
 	const columns: Column[] = [];
-	let lyricCharsSoFar = 0;
-	let columnCursorChars = 0;
+	let cursor = 0;
 
-	for (const pair of pairs) {
-		const anchor = lyricCharsSoFar;
-		lyricCharsSoFar += (pair.lyrics ?? '').length;
-		if (!pair.chords) continue;
-
-		// A chord wider than its syllable pushes the next chord right; keep at least one space
-		// between them so crowded chords (or a chord-only line like `[C] [E] [Am]`) stay readable.
-		const minGapChars = columns.length > 0 ? MIN_CHORD_GAP_CHARS : 0;
-		const gapChars = Math.max(anchor - columnCursorChars, minGapChars);
+	for (const { chord, column } of chords) {
+		const gapChars = column - cursor;
 		if (gapChars > 0) {
 			columns.push({ text: '', width: gapChars * charWidth });
-			columnCursorChars += gapChars;
 		}
 		columns.push({
-			text: pair.chords,
+			text: chord,
 			width: 'auto',
 			font: 'Mono',
 			fontSize: GRID_FONT_SIZE,
 			bold: true,
 			color: colorChord
 		});
-		columnCursorChars += pair.chords.length;
+		cursor = column + chord.length;
 	}
 
 	return columns.length > 0 ? columns : null;
@@ -186,8 +169,9 @@ export function toPdfDocDefinition(song: Song, theme: PdfTheme = 'styled'): TDoc
 			);
 			if (pairs.length === 0) continue;
 
-			const chordColumns = buildChordRowColumns(line, colorChord);
-			const lyricLine = buildLyricLine(line);
+			const layout = layoutChordRow(line);
+			const chordColumns = buildChordRowColumns(layout.chords, colorChord);
+			const lyricLine = layout.lyrics;
 
 			content.push({
 				stack: [

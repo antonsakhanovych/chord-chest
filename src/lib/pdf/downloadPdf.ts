@@ -48,7 +48,9 @@ export async function downloadSongPdf(
 	const diagramColor = theme === 'print' ? '#000000' : '#2a2420';
 	const borderColor = theme === 'print' ? '#999999' : '#5c5242';
 	const chordNames = extractChords(song);
-	const images = await Promise.all(chordNames.map((name) => chordDiagramToPng(name, diagramColor)));
+	const images = await Promise.all(
+		chordNames.map((name) => chordDiagramToPng(name, diagramColor, song.chordDefinitions))
+	);
 	const diagramImages = images.filter((img): img is string => !!img);
 
 	if (diagramImages.length > 0) {

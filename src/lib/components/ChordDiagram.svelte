@@ -2,17 +2,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { SVGuitarChord } from 'svguitar';
-	import { getChordShape } from '$lib/chords/chordShapes';
+	import { getChordShape, type ChordDefinitions } from '$lib/chords/chordShapes';
+	import { displayChord } from '$lib/chords/displayChord';
 
-	let { name }: { name: string } = $props();
+	let { name, definitions }: { name: string; definitions?: ChordDefinitions | null } = $props();
 	let container: HTMLDivElement;
 
 	onMount(() => {
-		const shape = getChordShape(name);
+		const shape = getChordShape(name, definitions);
 		if (!shape) return;
 
 		new SVGuitarChord(container)
-			.configure({ title: name })
+			.configure({ title: displayChord(name) })
 			.chord({ fingers: shape.fingers, barres: shape.barres, position: shape.baseFret })
 			.draw();
 	});

@@ -45,3 +45,37 @@ describe('getChordShape', () => {
 		expect(shape?.barres.every((barre) => barre.fromString - barre.toString <= 1)).toBe(true);
 	});
 });
+
+describe('getChordShape with a song-defined fingering', () => {
+	const definitions = {
+		get: (chord: string) =>
+			chord === 'G#7'
+				? { baseFret: 4, frets: [1, 3, 1, 2, 1, 1], fingers: [1, 3, 1, 2, 1, 1] }
+				: chord === 'D#m7b5'
+					? { baseFret: 6, frets: ['x', 1, 2, 1, 2, 'x'], fingers: [0, 1, 3, 2, 4, 0] }
+					: null
+	};
+
+	it("uses the song's fingering instead of the library's", () => {
+		const shape = getChordShape('D#m7b5', definitions);
+		expect(shape?.baseFret).toBe(6);
+		expect(shape?.fingers).toEqual([
+			[6, 'x'],
+			[5, 1, '1'],
+			[4, 2, '3'],
+			[3, 1, '2'],
+			[2, 2, '4'],
+			[1, 'x']
+		]);
+		expect(shape?.barres).toEqual([]);
+	});
+
+	it('turns one finger across several strings into a barre', () => {
+		const shape = getChordShape('G#7', definitions);
+		expect(shape?.barres).toEqual([{ fromString: 6, toString: 1, fret: 1 }]);
+	});
+
+	it('falls back to the library for chords the song does not define', () => {
+		expect(getChordShape('Am', definitions)).toEqual(getChordShape('Am'));
+	});
+});
